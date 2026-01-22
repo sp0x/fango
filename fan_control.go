@@ -11,7 +11,6 @@ import (
 
 const (
 	// PWM14_M1 on PIN 7 (GPIO4_A4)
-	pwmChip    = 14
 	pwmChannel = 0
 
 	// PWM frequency for PC fans (25kHz is standard)
@@ -247,43 +246,32 @@ func main() {
 	}
 	defer fan.Close()
 
-	fmt.Println("Fan Controller Initialized")
-	fmt.Println("Starting fan speed test...")
-
-	// Test different fan speeds
-	speeds := []int{0, 25, 50, 75, 100}
-
-	for _, speed := range speeds {
-		fmt.Printf("Setting fan speed to %d%%...\n", speed)
-		if err := fan.SetSpeed(speed); err != nil {
-			log.Printf("Error setting speed to %d%%: %v\n", speed, err)
-			continue
-		}
-		time.Sleep(5 * time.Second)
-	}
-
 	// Example: Temperature-based control loop
 	fmt.Println("\nStarting temperature-based control (simulated)...")
 	for i := 0; i < 10; i++ {
 		// In real use, read actual temperature here
-		// temp := readTemperature()
-		simulatedTemp := 30 + (i * 5) // Simulated rising temperature
+		temp, err := readTemperature()
+		if err != nil {
+			log.Printf("Error reading temperature: %v\n", err)
+			return
+		}
+		// simulatedTemp := 30 + (i * 5) // Simulated rising temperature
 
 		var fanSpeed int
 		switch {
-		case simulatedTemp < 40:
+		case temp < 40:
 			fanSpeed = 20
-		case simulatedTemp < 50:
+		case temp < 50:
 			fanSpeed = 40
-		case simulatedTemp < 60:
+		case temp < 60:
 			fanSpeed = 60
-		case simulatedTemp < 70:
+		case temp < 70:
 			fanSpeed = 80
 		default:
 			fanSpeed = 100
 		}
 
-		fmt.Printf("Temperature: %d°C -> Fan Speed: %d%%\n", simulatedTemp, fanSpeed)
+		fmt.Printf("Temperature: %d°C -> Fan Speed: %d%%\n", temp, fanSpeed)
 		if err := fan.SetSpeed(fanSpeed); err != nil {
 			log.Printf("Error setting speed: %v\n", err)
 		}
