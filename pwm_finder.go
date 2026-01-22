@@ -30,33 +30,36 @@ func runPwmFinder() {
 	}
 
 	for _, entry := range entries {
-		if entry.IsDir() && len(entry.Name()) > 7 && entry.Name()[:7] == "pwmchip" {
-			chipPath := filepath.Join(pwmDir, entry.Name())
-			fmt.Printf("Found: %s\n", entry.Name())
-
-			// Try to read npwm (number of PWM channels)
-			npwmPath := filepath.Join(chipPath, "npwm")
-			if data, err := os.ReadFile(npwmPath); err == nil {
-				fmt.Printf("  Channels: %s", string(data))
-			}
-
-			// Check for device symlink to get more info
-			devicePath := filepath.Join(chipPath, "device")
-			if target, err := os.Readlink(devicePath); err == nil {
-				fmt.Printf("  Device: %s\n", filepath.Base(target))
-			}
-
-			fmt.Println()
+		if entry.Name()[:7] != "pwmchip" {
+			return
 		}
+
+		chipPath := filepath.Join(pwmDir, entry.Name())
+		fmt.Printf("Found: %s\n", entry.Name())
+
+		// Try to read npwm (number of PWM channels)
+		npwmPath := filepath.Join(chipPath, "npwm")
+		if data, err := os.ReadFile(npwmPath); err == nil {
+			fmt.Printf("  Channels: %s", string(data))
+		}
+
+		// Check for device symlink to get more info
+		devicePath := filepath.Join(chipPath, "device")
+		if target, err := os.Readlink(devicePath); err == nil {
+			fmt.Printf("  Device: %s\n", filepath.Base(target))
+		}
+
+		fmt.Println()
 	}
 
 	// Also check GPIO chip info
 	fmt.Println("\nGPIO Information:")
 	fmt.Println("=================")
 	gpioDir := "/sys/class/gpio"
+
 	if entries, err := os.ReadDir(gpioDir); err == nil {
 		for _, entry := range entries {
-			if entry.IsDir() && len(entry.Name()) > 8 && entry.Name()[:8] == "gpiochip" {
+			if len(entry.Name()) > 8 && entry.Name()[:8] == "gpiochip" {
 				fmt.Printf("Found: %s\n", entry.Name())
 			}
 		}

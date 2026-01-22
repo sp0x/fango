@@ -22,7 +22,7 @@ func printUsage() {
 	fmt.Println("Rock 5B+ Fan Controller")
 	fmt.Println("=======================\n")
 	fmt.Println("Usage:")
-	fmt.Println("  fan_control              - Run temperature-based fan control")
+	fmt.Println("  fan_control -c <chipNum>             - Run temperature-based fan control")
 	fmt.Println("  fan_control scan         - Scan for available PWM devices")
 	fmt.Println("  fan_control test         - Test fan at different speeds")
 	fmt.Println("  fan_control set <speed>  - Set fan to specific speed (0-100%)")
@@ -61,17 +61,30 @@ func scanPWMChips() (int, error) {
 	}
 
 	for _, entry := range entries {
-		if entry.IsDir() && strings.HasPrefix(entry.Name(), "pwmchip") {
+		if entry.Name()[:7] == "pwmchip" {
 			chipNumStr := strings.TrimPrefix(entry.Name(), "pwmchip")
 			chipNum, err := strconv.Atoi(chipNumStr)
 			if err == nil {
-				fmt.Printf("Found PWM chip: pwmchip%d\n", chipNum)
 				return chipNum, nil
 			}
 		}
 	}
 
 	return -1, fmt.Errorf("no PWM chips found - you may need to enable PWM in device tree overlay")
+}
+
+func getChipNumFromArg() int {
+	// Use arguments and filter for "-c <chipNum>"
+	for i, arg := range os.Args {
+		if arg == "-c" && i+1 < len(os.Args) {
+			chipNum, err := strconv.Atoi(os.Args[i+1])
+			if err == nil {
+				return chipNum
+			}
+		}
+	}
+
+	return -1 // Auto-detect
 }
 
 func NewFanController(chipNum int, channel int) (*FanController, error) {
@@ -81,6 +94,7 @@ func NewFanController(chipNum int, channel int) (*FanController, error) {
 		if err != nil {
 			return nil, err
 		}
+		fmt.Printf("Auto-detected PWM chip: %d\n", chipNum)
 	}
 
 	fc := &FanController{
@@ -216,25 +230,20 @@ func main() {
 			}
 			defer fan.Close()
 
-			fmt.Println("\nFan Controller Initialized Successfully!\n")
+			fmt.Println("Fan Controller Initialized Successfully!")
 			testFanSpeeds(fan)
 			return
 		case "set":
 			runSet()
 			return
-		default:
-			printUsage()
-			return
 		}
-	} else {
-		// No arguments, run temperature-based control
 	}
 
 	// Initialize fan controller with auto-detection
 	// Use -1 for auto-detect chip, 0 for channel
-	fan, err := NewFanController(-1, 0)
+	fan, err := NewFanController(getChipNumFromArg(), 0)
 	if err != nil {
-		log.Fatalf("Failed to initialize fan controller: %v\n\nTroubleshooting:\n1. Run with sudo\n2. Enable PWM overlay in /boot/armbianEnv.txt or equivalent\n3. Run the pwm_finder tool to check available PWM devices\n", err)
+		log.Fatalf("Failed to initialize fan controller: %v\n\nTroubleshooting:\n1. Run with sudo\n2. Enable PWM overlay in /boot/armbianEnv.txt or equivalent\n3. Run the scan command to check available PWM devices\n", err)
 	}
 	defer fan.Close()
 

@@ -1,2 +1,2 @@
 build:
-	go build -o fan_control 
+	go build -o fango 
